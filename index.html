@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Academic Proctoring System</title>
+
+<style>
+/* RESET */
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:"Segoe UI",sans-serif;
+}
+
+/* ===== LIVE BACKGROUND LAYER ===== */
+.bg{
+  position:fixed;
+  inset:-10%;
+  background:url("skit.webp") center/cover no-repeat;
+  animation:bgFloat 30s ease-in-out infinite alternate;
+  z-index:-2;
+}
+
+@keyframes bgFloat{
+  0%{transform:scale(1) translate(0,0);}
+  50%{transform:scale(1.08) translate(-30px,-20px);}
+  100%{transform:scale(1.15) translate(30px,20px);}
+}
+
+/* DARK OVERLAY (for readability) */
+.overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.55);
+  z-index:-1;
+}
+
+/* BODY */
+body{
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  color:white;
+}
+
+/* COMMON BOX */
+.box{
+  display:none;
+  background:rgba(0,0,0,.75);
+  padding:30px;
+  border-radius:18px;
+  width:420px;
+  animation:fade .4s ease;
+}
+
+@keyframes fade{
+  from{opacity:0;transform:translateY(30px);}
+}
+
+.show{display:block}
+
+/* FORM */
+input,select,button{
+  width:100%;
+  padding:11px;
+  margin-top:12px;
+  border:none;
+  border-radius:10px;
+}
+
+input,select{
+  background:#1e1e1e;
+  color:white;
+}
+
+button{
+  background:#2f8cff;
+  color:white;
+  cursor:pointer;
+  font-size:15px;
+  transition:.3s;
+}
+
+button:hover{
+  transform:translateY(-2px) scale(1.02);
+}
+
+.link{
+  text-align:center;
+  margin-top:14px;
+  color:#aad;
+  cursor:pointer;
+}
+
+/* DASHBOARD */
+.dashboard{
+  width:95%;
+  max-width:1000px;
+}
+
+.cards{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:25px;
+  margin-top:25px;
+}
+
+.card{
+  background:rgba(0,0,0,.85);
+  padding:35px 20px;
+  border-radius:18px;
+  text-align:center;
+  cursor:pointer;
+  transition:.3s;
+}
+
+.card:hover{
+  transform:translateY(-10px) scale(1.05);
+}
+
+.card span{
+  font-size:36px;
+  display:block;
+  margin-bottom:10px;
+}
+
+/* TABLE */
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:15px;
+}
+
+td,th{
+  border-bottom:1px solid #555;
+  padding:8px;
+  text-align:center;
+}
+
+.back{
+  background:#ff6b6b;
+  margin-top:18px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LIVE WALLPAPER -->
+<div class="bg"></div>
+<div class="overlay"></div>
+
+<!-- LANDING -->
+<div class="box show" id="landing">
+  <h2>Academic Proctoring Portal</h2><br>
+  <button onclick="go('signup')">Click to Enter</button>
+</div>
+
+<!-- SIGN UP -->
+<div class="box" id="signup">
+  <h3>Sign Up</h3>
+  <input id="suName" placeholder="Name">
+  <input id="suUSN" placeholder="USN / ID">
+  <select id="suRole">
+    <option value="student">Student</option>
+    <option value="proctor">Proctor</option>
+  </select>
+  <button onclick="signup()">Create Account</button>
+  <div class="link" onclick="go('login')">Already signed up? Sign In</div>
+</div>
+
+<!-- LOGIN -->
+<div class="box" id="login">
+  <h3>Sign In</h3>
+  <input id="liUSN" placeholder="USN / ID">
+  <select id="liRole">
+    <option value="student">Student</option>
+    <option value="proctor">Proctor</option>
+  </select>
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="box dashboard" id="dashboard">
+  <h3 id="dashTitle"></h3>
+  <div class="cards">
+    <div class="card" onclick="openStudentBlock()">
+      <span>🎓</span>Student
+    </div>
+    <div class="card" onclick="openProctorBlock()">
+      <span>👨‍🏫</span>Proctor
+    </div>
+    <div class="card" onclick="openAdminBlock()">
+      <span>🛡️</span>Admin
+    </div>
+  </div>
+  <button class="back" onclick="go('landing')">Logout</button>
+</div>
+
+<!-- CONTENT -->
+<div class="box" id="content"></div>
+
+<script>
+const screens=["landing","signup","login","dashboard","content"];
+const el=id=>document.getElementById(id);
+const go=id=>{
+  screens.forEach(s=>el(s).classList.remove("show"));
+  el(id).classList.add("show");
+};
+
+let users=JSON.parse(localStorage.getItem("users"))||[];
+let records=JSON.parse(localStorage.getItem("records"))||[];
+let me=null;
+
+function signup(){
+  users.push({name:suName.value,usn:suUSN.value,role:suRole.value});
+  localStorage.setItem("users",JSON.stringify(users));
+  alert("Signup successful");
+  go("login");
+}
+
+function login(){
+  me=users.find(u=>u.usn===liUSN.value && u.role===liRole.value);
+  if(!me){alert("Invalid login");return;}
+  if(me.role==="student"&&!records.find(r=>r.usn===me.usn)){
+    records.push({usn:me.usn,marks:"",attendance:""});
+    localStorage.setItem("records",JSON.stringify(records));
+  }
+  dashTitle.innerText=me.role.toUpperCase()+" DASHBOARD";
+  go("dashboard");
+}
+
+function showStudent(usn){
+  const s=users.find(u=>u.usn===usn);
+  const r=records.find(x=>x.usn===usn);
+  go("content");
+  content.innerHTML=`
+    <h3>Student Dashboard</h3><br>
+    Name: ${s.name}<br>
+    USN: ${s.usn}<br><br>
+    Marks:
+    <input id="m" value="${r.marks}" ${me.role==="student"?"disabled":""}>
+    Attendance:
+    <input id="a" value="${r.attendance}" ${me.role==="student"?"disabled":""}>
+    ${me.role==="proctor"?`<button onclick="save('${usn}')">Save</button>`:""}
+    <button class="back" onclick="go('dashboard')">Back</button>
+  `;
+}
+
+function openStudentBlock(){
+  if(me.role==="student") showStudent(me.usn);
+  else alert("Select student from Proctor block");
+}
+
+function openProctorBlock(){
+  go("content");
+  if(me.role!=="proctor"){
+    content.innerHTML=`Access denied<button class="back" onclick="go('dashboard')">Back</button>`;
+    return;
+  }
+  content.innerHTML=`
+    <h3>Students Logged In</h3>
+    <table>
+      ${users.filter(u=>u.role==="student").map(s=>`
+        <tr onclick="showStudent('${s.usn}')">
+          <td>${s.name}</td><td>${s.usn}</td>
+        </tr>`).join("")}
+    </table>
+    <button class="back" onclick="go('dashboard')">Back</button>`;
+}
+
+function save(usn){
+  const r=records.find(x=>x.usn===usn);
+  r.marks=m.value;
+  r.attendance=a.value;
+  localStorage.setItem("records",JSON.stringify(records));
+  alert("Saved");
+}
+
+function openAdminBlock(){
+  go("content");
+  content.innerHTML=`Admin block (future use)
+    <button class="back" onclick="go('dashboard')">Back</button>`;
+}
+</script>
+
+</body>
+</html>
